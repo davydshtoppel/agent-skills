@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Smoke test for .local/bin/atelier. Run: bash tests/atelier.test.sh
+# Smoke test for .agents/skills/atelier/scripts/atelier. Run: bash tests/atelier.test.sh
 # Builds a throwaway git repo with a fake run and checks exit code + first line of each subcommand.
 
 set -uo pipefail
 
 HERE=$(cd "$(dirname "$0")" && pwd)
-SF="$HERE/../.local/bin/atelier"
+SF="$HERE/../.agents/skills/atelier/scripts/atelier"
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 cd "$TMP"
@@ -63,7 +63,7 @@ check "counters" 0 'amendments=0 verify_failures=1 review_rounds=0' "$SF" state 
 # log
 T0=$("$SF" clock)
 check "log" 0 '^row=1 duration=[0-9]+s$' "$SF" log "$ID" explore atelier-explorer explore ok haiku 1200 7 "$T0"
-check "log n/a" 0 '^row=2 duration=\?$' "$SF" log "$ID" plan atelier-planner plan ok opus n/a n/a -
+check "log n/a" 0 '^row=2 duration=\?$' "$SF" log "$ID" implement atelier-implementer implement ok sonnet n/a n/a -
 check "tokens summed" 0 '^1200$' "$SF" state "$ID" get subagent_tokens
 
 # fake plan
@@ -95,14 +95,23 @@ Add baz.
 ## Verify
 `true`
 EOF
-check "validate plan fails (no digest row)" 1 '^result=invalid' "$SF" validate "$ID" plan.md atelier-writer
-check "validate plan" 0 '^result=ok file=plan.md' "$SF" validate "$ID" plan.md atelier-planner
-check "validate plan again (no new row)" 1 '^result=invalid' "$SF" validate "$ID" plan.md atelier-planner
-has "validate again text" 'no new usage.md row'
+check "validate plan (own file, no row)" 0 '^result=ok file=plan.md' "$SF" validate "$ID" plan.md atelier-orchestrator
+check "validate plan again (own file)" 0 '^result=ok file=plan.md' "$SF" validate "$ID" plan.md atelier-orchestrator
 printf '# Amendment 1 (amend)\nScope change: no\n\n## Changes to the plan\n' > $RUN/plan-amendment-1.md
-check "validate other file, same row" 1 '^result=invalid file=plan-amendment-1.md lines=4' "$SF" validate "$ID" plan-amendment-1.md atelier-planner
-has "validate other file text" 'no new usage.md row'
+check "validate amendment (own file)" 0 '^result=ok file=plan-amendment-1.md lines=4' "$SF" validate "$ID" plan-amendment-1.md atelier-orchestrator
+check "validate amendment as subagent" 1 '^result=invalid file=plan-amendment-1.md' "$SF" validate "$ID" plan-amendment-1.md atelier-implementer
+has "validate plan label text" 'validate it as atelier-orchestrator'
 rm $RUN/plan-amendment-1.md
+printf '# Implementation report\nStatus: DONE\n' > $RUN/impl-report.md
+check "validate impl-report" 0 '^result=ok file=impl-report.md' "$SF" validate "$ID" impl-report.md atelier-implementer
+check "validate impl-report again (no new row)" 1 '^result=invalid' "$SF" validate "$ID" impl-report.md atelier-implementer
+has "validate again text" 'no new usage.md row'
+printf '# Review\nVerdict: APPROVE\n\n## Findings\n' > $RUN/review.md
+check "validate file of agent with no row" 1 '^result=invalid file=review.md' "$SF" validate "$ID" review.md atelier-reviewer
+has "validate no row text" 'no new usage.md row'
+check "validate subagent file as orchestrator" 1 '^result=invalid file=review.md' "$SF" validate "$ID" review.md atelier-orchestrator
+has "validate orchestrator label text" 'atelier-orchestrator must not write it'
+rm $RUN/impl-report.md $RUN/review.md
 printf '# x\n' > $RUN/digest.md
 check "validate digest" 1 '^result=invalid' "$SF" validate "$ID" digest.md atelier-explorer
 has "validate digest heading" "lacks '## Verify'"

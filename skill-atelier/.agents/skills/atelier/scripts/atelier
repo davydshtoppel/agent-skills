@@ -278,7 +278,7 @@ mark_invalid() { # agent: set the outcome of that agent's last row to invalid
 }
 
 cmd_validate() { # file agent
-  local file=${1:-} agent=${2:-} cap heads h lines oldifs norow=0 lastrow prev v="$RD/.validated"
+  local file=${1:-} agent=${2:-} cap heads h lines oldifs norow=0 own=0 lastrow prev v="$RD/.validated"
   if [ -z "$file" ] || [ -z "$agent" ]; then die "validate needs: file agent"; fi
   case "$file" in
     digest.md)
@@ -293,8 +293,14 @@ cmd_validate() { # file agent
   esac
   lastrow=$(awk -F'|' -v a="$agent" '/^\| *[0-9]/ { x = $4; gsub(/^ +| +$/, "", x); if (x == a) { n = $2; gsub(/ /, "", n); l = n } } END { print l + 0 }' "$RD/usage.md")
   # One subagent row validates one handoff file once, whatever its name.
+  # The orchestrator writes the plan files itself: they need no subagent row.
   prev=$(awk -v a="$agent" '$1 == a { p = $2 } END { print p + 0 }' "$v" 2>/dev/null || echo 0)
-  if [ "$lastrow" -le "$prev" ]; then
+  case "$file" in plan.md|plan-amendment-*.md) own=1; norow=1 ;; esac
+  if [ "$own" -eq 1 ] && [ "$agent" != atelier-orchestrator ]; then
+    FAILED=1; find_add "$file is written by the orchestrator: validate it as atelier-orchestrator, not $agent"
+  elif [ "$own" -eq 0 ] && [ "$agent" = atelier-orchestrator ]; then
+    FAILED=1; norow=1; find_add "$file is a subagent file: atelier-orchestrator must not write it"
+  elif [ "$own" -eq 0 ] && [ "$lastrow" -le "$prev" ]; then
     FAILED=1; norow=1; find_add "no new usage.md row for $agent since its last valid file: the orchestrator must not write $file"
   fi
   if [ ! -s "$RD/$file" ]; then
@@ -311,7 +317,7 @@ cmd_validate() { # file agent
   done
   IFS=$oldifs
   if [ "$FAILED" -eq 1 ] && [ "$norow" -eq 0 ]; then mark_invalid "$agent"; fi
-  if [ "$FAILED" -eq 0 ]; then
+  if [ "$FAILED" -eq 0 ] && [ "$own" -eq 0 ]; then
     { grep -v "^$agent " "$v" 2>/dev/null || true; echo "$agent $lastrow"; } > "$v.tmp"
     mv "$v.tmp" "$v"
   fi
