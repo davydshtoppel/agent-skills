@@ -1,0 +1,44 @@
+# Agent skills
+
+Skills for Claude Code and GitHub Copilot (and other harnesses that read `~/.agents/skills`). One folder per skill under `skills/`, installed with [`npx skills`](https://github.com/vercel-labs/skills).
+
+## Contents
+
+- **skills/explain-diff/** - `/explain-diff <feature-branch> [base-branch]`: analyzes the changes between two branches with plain git (overview, Mermaid diagrams, design/performance/concurrency/tests/clean-code analysis, verdict)
+- **skills/explain-pull-request/** - `/explain-pull-request <pr-number> [base-branch]`: fetches a PR/MR by number (GitHub/Gitea, Bitbucket Server, GitLab; no `gh` CLI) and runs `explain-diff` on it
+- **skills/create-junit-test/** - `/create-junit-test`: writes, refactors and maintains JUnit 5 + AssertJ + Mockito tests
+- **skills/interview/** - `/interview` ("interview me"): asks you about open decisions before a spec, issue or implementation
+- **skills/spec/** - `/spec`: writes or updates a spec (goal, scope, non-goals, Given/When/Then acceptance criteria, open questions)
+- **skills/atelier/** - `/atelier`: explore → your decisions → plan → implement → review with two approval checkpoints. `SKILL.md` (orchestrator + planner), subagent prompts `explorer.md`, `implementer.md`, `reviewer.md`, and `scripts/atelier` (bash 3.2 compatible bookkeeping script)
+- **tests/atelier.test.sh** - smoke test for `scripts/atelier` (`/bin/bash tests/atelier.test.sh`)
+
+## Installation
+
+```bash
+npx skills add davydshtoppel/agent-skills -g              # all skills, pick agents when asked
+npx skills add davydshtoppel/agent-skills -g -s atelier   # one skill
+npx skills update -g                                      # pull new versions
+npx skills remove -g <skill>                              # remove
+```
+
+`-g` installs each skill once to `~/.agents/skills/<name>` (read by Copilot) and links `~/.claude/skills/<name>` to it for Claude Code.
+
+To work on the skills, install from a local clone so your edits are live: `npx skills add ~/Projects/agent-skills -g`.
+
+### Moving from the dotfiles stow packages
+
+These skills used to be the `skill-*` stow packages of [davydshtoppel/dotfiles](https://github.com/davydshtoppel/dotfiles). On a machine stowed with them, remove the links first, then install with npx:
+
+```bash
+cd /path/to/dotfiles   # a checkout that still has the skill-* packages
+stow --no-folding -t ~ -D skill-explain-diff skill-explain-pull-request skill-create-junit-test skill-interview skill-spec skill-atelier
+npx skills add davydshtoppel/agent-skills -g
+```
+
+If the dotfiles checkout no longer has the packages, delete the dangling links by hand: `find ~/.claude/skills ~/.agents/skills -maxdepth 2 -type l ! -exec test -e {} \; -print -delete`, then remove empty skill folders and install.
+
+## Usage notes
+
+- **interview:** Say "interview me" together with your task (for example "interview me, then write the Jira issue for X"). The skill asks first, then continues your task; the other skill or the request defines the output format. Without a follow-up task, the confirmed list of decisions is the result
+- **spec:** Say "write the spec for X" or run `/spec <task>`. It writes the spec from the conversation, a note, an issue or an existing spec and never asks questions: missing decisions go to Open questions. To be asked first, say "interview me, then write the spec for X". Name a target (file path, Jira) in the request, or it shows the spec and offers to save it
+- **atelier:** Entry point is the `atelier` skill on both platforms: `/atelier <task>`, or any message that says "atelier" (for example `atelier: <task>`). Other skills can start it too (for example a git-workflow skill: ticket → branch → atelier → PR). Interactive only. Flow: explore (light model) → your decisions (asked by the main session) → plan (main session on Opus, plus a cheap plan gate) → **checkpoint 1** → baseline verify → implement (mid) → gates (scope, planned tests present, no weakened tests) → verify (+ lint) → review (strong, diff only, once; after a review fix, one focused recheck of the fix diff) → **checkpoint 2** → full suite on accept (or abort and discard the changes). The main session plans, so the skill pins `model: opus`; it warns in one line if the session does not run on an Opus-class model. Subagents are general-purpose subagents that read their prompt file from the skill folder; the orchestrator sets the model on each start: explorer `haiku` / `gpt-6-luna`, implementer `sonnet` / `claude-sonnet-5.5`, reviewer `opus` / `claude-opus-5.5` (Claude Code / Copilot; edit the table in `SKILL.md` for your subscription). A preflight stops the run if no subagent tool exists (VS Code needs the `agent` tool), and a subagent file without a `usage.md` row is rejected. All deterministic bookkeeping (`state.md`/`usage.md` writes, handoff validation, plan gate, gates, verify/lint runs with a 570 s time limit and a full-suite run with a 3600 s limit (Claude Code runs it in the background), snapshot and review diffs, baseline comparison, usage report) is done by the script `scripts/atelier` in the skill folder, so the orchestrator only routes on its exit codes. The orchestrator calls it by absolute path; no `PATH` setup is needed. The preflight stops the run if the script is missing. To be interviewed before explore, say "interview me, atelier: <task>": the `interview` skill asks first and then starts the atelier, which does not ask the settled decisions again. The skill has no `allowed-tools` (the platforms use different tool names). To avoid a permission prompt on every script call in Claude Code, add to `permissions.allow` in `~/.claude/settings.json`: `Bash(~/.claude/skills/atelier/scripts/atelier *)` and the same rule with your absolute home path (`Bash(/Users/<you>/.claude/skills/atelier/scripts/atelier *)`), `Bash(git --no-pager status *)`, `Bash(git --no-pager rev-parse *)`, `Bash(git --no-pager diff *)`, `Edit(.atelier/**)`. A usage ledger (`usage.md`: one row per subagent start and per verify/lint/full-suite run) is summarized at the end of a run: per-agent totals, retry/deviation/fix counts, command results. Tokens are approximate; on Copilot only model and measured duration are logged (tokens via `/usage`). Runs are stored in `<project>/.atelier/runs/<id>/` (added to `.git/info/exclude`) and can be continued with `resume <id>`. No per-project config: the verify command is auto-detected each run. The atelier knows nothing about tickets, branches, commits or PRs: it leaves the changes uncommitted in the worktree, so combine it with your own skills (for example a git-workflow skill that creates the branch and commits).
