@@ -9,7 +9,7 @@ Agent skills for Claude Code and GitHub Copilot, installed with `npx skills add 
 ## Layout
 
 - One folder per skill: `skills/<name>/SKILL.md`, plus supporting files in the same folder (atelier: role prompts and `scripts/`). `npx skills` installs each folder to `~/.agents/skills/<name>` and links `~/.claude/skills/<name>` to it.
-- One `SKILL.md` serves both platforms. Frontmatter: `name`, `description`, `argument-hint` (atelier also `model`). No `allowed-tools`, no Copilot-only keys (`mode`, `tools`): the platforms use different tool names. Platform differences go in the body as "if <tool> exists" or "Claude Code: …; Copilot: …" spots.
+- One `SKILL.md` serves both platforms. Frontmatter: `name`, `description`, `argument-hint` (atelier also `model`). No Copilot-only keys (`mode`, `tools`). `allowed-tools` (space-separated string, Claude Code tool names; other platforms ignore it) only on explain-diff and explain-pull-request, to keep their git commands free of permission prompts; the other skills leave it out and ask as usual. Descriptions contain no angle brackets (the Agent Skills spec forbids them). Platform differences go in the body as "if <tool> exists" or "Claude Code: …; Copilot: …" spots.
 - Tests live in `tests/`, outside `skills/`, so they are not installed. Run `/bin/bash tests/atelier.test.sh` after every change to `skills/atelier/scripts/atelier`.
 - Keep a `scripts/` file executable (`git update-index --chmod=+x`).
 
@@ -23,7 +23,7 @@ All git commands use `git --no-pager` to prevent interactive pager prompts.
 
 ### explain-pull-request
 Contains a user-invoked skill for analyzing a pull request or merge request by number:
-- **`skills/explain-pull-request/SKILL.md`** - `/explain-pull-request`, one file for Claude Code and Copilot. Accepts a PR/MR number and optional base branch. Fetches the PR source branch via remote refs (tries GitHub/Gitea, then Bitbucket Server, then GitLab), resolves the target branch, then delegates to the `explain-diff` skill (Claude Code: Skill tool; Copilot: `/explain-diff`) — no `gh` CLI required.
+- **`skills/explain-pull-request/SKILL.md`** - `/explain-pull-request`, one file for Claude Code and Copilot. Accepts a PR/MR number and optional base branch. Fetches the PR source branch via remote refs (tries GitHub/Gitea, then Bitbucket Server, then GitLab), resolves the target branch, then delegates to the `explain-diff` skill (Claude Code: Skill tool; else it reads `../explain-diff/SKILL.md`) — no `gh` CLI required. Fetches use a `+` refspec, so a rerun after a force-push overwrites its own `pr/<N>-explain` branch.
 
 It tries three ref conventions in order: `refs/pull/${N}/head` (GitHub/Gitea/Forgejo), `refs/pull-requests/${N}/from` (Bitbucket Server/Data Center), `refs/merge-requests/${N}/head` (GitLab).
 
@@ -107,4 +107,4 @@ A stack-agnostic "atelier" (Opus-level code quality for fewer tokens: a strong m
 
 - When adding or changing a skill, update `README.md` (contents, usage notes) and this file.
 - Simplified technical English (STE) in skill files: one instruction per sentence, one word per concept, tables over prose.
-- Test a change locally before pushing: `npx skills add ~/Projects/agent-skills -g -s <name>` links the working copy.
+- Test a change locally before pushing: `ln -sfn ~/Projects/agent-skills/skills/<name> ~/.agents/skills/<name>` (`npx skills add <local path>` copies, so later edits are not seen). Validate the frontmatter with skill-creator's `quick_validate.py` (it rejects `argument-hint` and `model`, which Claude Code supports: ignore those two).

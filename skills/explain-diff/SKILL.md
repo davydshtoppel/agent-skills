@@ -2,6 +2,7 @@
 name: explain-diff
 description: 'Analyze code changes between two branches using pure git. Use when the user asks to "explain diff", "analyze changes on branch X", "review changes between branches", or "what changed on feature-branch". Takes a feature branch (required) and optional base branch (defaults to current branch).'
 argument-hint: '<feature-branch> [base-branch]'
+allowed-tools: Bash Read Glob Grep
 ---
 
 # Explain Diff

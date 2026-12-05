@@ -1,6 +1,6 @@
 ---
 name: atelier
-description: 'Atelier: Opus-level code quality for fewer tokens (a strong model plans and reviews, cheaper models explore and implement). Drives any coding task through explore → your decisions → plan → your approval → implement → verify → review → your approval, with explorer, implementer and reviewer subagents. Use only when the user runs /atelier or says ''atelier'' (for example ''use atelier'', ''atelier: <task>'', ''resume atelier <id>'') or when another skill tells you to run the atelier. Do not use for other coding requests.'
+description: 'Atelier: Opus-level code quality for fewer tokens (a strong model plans and reviews, cheaper models explore and implement). Drives any coding task through explore → your decisions → plan → your approval → implement → verify → review → your approval, with explorer, implementer and reviewer subagents. Use only when the user runs /atelier or says ''atelier'' (for example ''use atelier'', ''atelier: add retries to the HTTP client'', ''resume atelier'') or when another skill tells you to run the atelier. Do not use for other coding requests.'
 argument-hint: '<task description> | resume [run-id]'
 model: opus
 ---

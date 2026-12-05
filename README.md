@@ -23,7 +23,9 @@ npx skills remove -g <skill>                              # remove
 
 `-g` installs each skill once to `~/.agents/skills/<name>` (read by Copilot) and links `~/.claude/skills/<name>` to it for Claude Code.
 
-To work on the skills, install from a local clone so your edits are live: `npx skills add ~/Projects/agent-skills -g`.
+To work on the skills, link a skill folder of a local clone so your edits are live: `ln -sfn ~/Projects/agent-skills/skills/<name> ~/.agents/skills/<name>` (Claude Code reads it through the `~/.claude/skills/<name>` link that `npx skills` made). `npx skills add ~/Projects/agent-skills -g` copies the files, so edits after it are not seen.
+
+`explain-pull-request` calls `explain-diff`: install both.
 
 ### Moving from the dotfiles stow packages
 
@@ -35,7 +37,7 @@ stow --no-folding -t ~ -D skill-explain-diff skill-explain-pull-request skill-cr
 npx skills add davydshtoppel/agent-skills -g
 ```
 
-If the dotfiles checkout no longer has the packages, delete the dangling links by hand: `find ~/.claude/skills ~/.agents/skills -maxdepth 2 -type l ! -exec test -e {} \; -print -delete`, then remove empty skill folders and install.
+If the dotfiles checkout no longer has the packages, delete the dangling links by hand: `find ~/.claude/skills ~/.agents/skills -maxdepth 3 -type l ! -exec test -e {} \; -print -delete`, then remove empty skill folders and install.
 
 ## Usage notes
 

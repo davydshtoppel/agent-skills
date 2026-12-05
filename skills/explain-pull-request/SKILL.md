@@ -2,13 +2,14 @@
 name: explain-pull-request
 description: 'Resolve a pull request or merge request number to git branches, then analyze the changes. Use when the user asks to "explain PR 123", "analyze pull request 45", "what does MR 7 do", or "explain this PR". Takes a PR/MR number and an optional base branch. Works with GitHub, Bitbucket Server, and GitLab — no gh CLI required.'
 argument-hint: '<pr-number> [base-branch]'
+allowed-tools: Bash Read Skill
 ---
 
 # Explain Pull Request
 
-Resolve a PR/MR number to git branches using only git, then invoke the `explain-diff` skill to analyze the changes.
+Resolve a PR/MR number to git branches using only git, then invoke the `explain-diff` skill to analyze the changes. Install `explain-diff` together with this skill: this skill does no analysis itself.
 
-**Important:** this skill only fetches temporary refs and reads git metadata. It never touches the working tree, the index, or the current branch — the user's local state is never affected.
+**Important:** this skill only fetches refs into its own local branches (`pr/<N>-explain`, `mr/<N>-explain`, `pr/<N>-base`) and reads git metadata. It never touches the working tree, the index, or the current branch. A new run overwrites its own branches, so a force-pushed PR is fetched again.
 
 **Rule:** every git command MUST use the `--no-pager` flag (`git --no-pager <command>`) to prevent interactive pager prompts.
 
@@ -24,17 +25,17 @@ If `PR_NUMBER` is missing or not an integer, stop: `Usage: /explain-pull-request
 
 ## Step 1 — Fetch the PR Branch
 
-Try remote ref conventions in order, stopping at the first success. Always set `GIT_TERMINAL_PROMPT=0` to prevent interactive credential prompts:
+Try remote ref conventions in order, stopping at the first success. Always set `GIT_TERMINAL_PROMPT=0` to prevent interactive credential prompts. The leading `+` lets the fetch overwrite a branch from an earlier run when the PR was force-pushed:
 
 ```bash
 # GitHub / Gitea / Forgejo
-GIT_TERMINAL_PROMPT=0 git fetch origin "refs/pull/${PR_NUMBER}/head:pr/${PR_NUMBER}-explain" 2>&1
+GIT_TERMINAL_PROMPT=0 git fetch origin "+refs/pull/${PR_NUMBER}/head:pr/${PR_NUMBER}-explain" 2>&1
 
 # Bitbucket Server / Data Center
-GIT_TERMINAL_PROMPT=0 git fetch origin "refs/pull-requests/${PR_NUMBER}/from:pr/${PR_NUMBER}-explain" 2>&1
+GIT_TERMINAL_PROMPT=0 git fetch origin "+refs/pull-requests/${PR_NUMBER}/from:pr/${PR_NUMBER}-explain" 2>&1
 
 # GitLab
-GIT_TERMINAL_PROMPT=0 git fetch origin "refs/merge-requests/${PR_NUMBER}/head:mr/${PR_NUMBER}-explain" 2>&1
+GIT_TERMINAL_PROMPT=0 git fetch origin "+refs/merge-requests/${PR_NUMBER}/head:mr/${PR_NUMBER}-explain" 2>&1
 ```
 
 Record the local branch name (`pr/<N>-explain` or `mr/<N>-explain`) as `PR_BRANCH`.
@@ -49,7 +50,7 @@ Try each strategy in order, stopping at the first success:
 
 **a) Bitbucket Server target ref:**
 ```bash
-GIT_TERMINAL_PROMPT=0 git fetch origin "refs/pull-requests/${PR_NUMBER}/to:pr/${PR_NUMBER}-base" 2>&1
+GIT_TERMINAL_PROMPT=0 git fetch origin "+refs/pull-requests/${PR_NUMBER}/to:pr/${PR_NUMBER}-base" 2>&1
 ```
 If this succeeds, use `pr/${PR_NUMBER}-base` as `BASE_BRANCH`.
 
@@ -78,6 +79,7 @@ Use `-n` (no network access) to avoid credential prompts. Prefix the result with
 
 Invoke it with the arguments `<PR_BRANCH> <BASE_BRANCH>`:
 - If a skill tool exists (Claude Code: Skill tool), call it with `skill`: `explain-diff` and `args`: `<PR_BRANCH> <BASE_BRANCH>`.
-- Else (Copilot) run `/explain-diff <PR_BRANCH> <BASE_BRANCH>`.
+- Else (Copilot: an agent cannot run a slash command), read `../explain-diff/SKILL.md`, relative to the folder of this file, and follow it with `FEATURE_BRANCH=<PR_BRANCH>` and `BASE_BRANCH=<BASE_BRANCH>`.
+- If `explain-diff` is not installed, tell the user to install it (`npx skills add davydshtoppel/agent-skills -g -s explain-diff`) and stop.
 
 If all fetches failed and you have no `PR_BRANCH`, stop with an error as described in Step 1.
