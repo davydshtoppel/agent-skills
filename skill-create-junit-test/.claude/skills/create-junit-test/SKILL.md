@@ -1,1 +1,0 @@
-../../../.agents/skills/create-junit-test/SKILL.md

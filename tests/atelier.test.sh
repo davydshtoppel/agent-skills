@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Smoke test for .agents/skills/atelier/scripts/atelier. Run: bash tests/atelier.test.sh
+# Smoke test for skills/atelier/scripts/atelier. Run: bash tests/atelier.test.sh
 # Builds a throwaway git repo with a fake run and checks exit code + first line of each subcommand.
 
 set -uo pipefail
 
 HERE=$(cd "$(dirname "$0")" && pwd)
-SF="$HERE/../.agents/skills/atelier/scripts/atelier"
+SF="$HERE/../skills/atelier/scripts/atelier"
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 cd "$TMP"
