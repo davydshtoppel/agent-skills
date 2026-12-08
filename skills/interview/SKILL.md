@@ -21,10 +21,13 @@ The user makes the decisions. You find the facts and recommend.
 - Find the decisions the result depends on. Ask only when the answer changes the result. For a small default, state it as an assumption.
 - Ask in rounds. A round holds the questions whose prerequisites are settled. Their answers change the next round.
 - Ask a decision with wide impact alone: it needs the user's full attention. Ask easy, independent ones together, at most 4.
-- Give your recommended answer with one reason. With a question tool, make it the first option and follow the tool's limits. In plain text, word the question so that "yes" accepts it. Add other options when the choices are discrete.
-- A question the user did not answer stays unsettled. Ask it again or record it as an open question. Never take your recommendation as the answer.
-- "Don't know" or "later": record an open question and continue.
-- Every few rounds, show what is settled, what is unasked and what is open. Ask: continue or stop?
+- Ask in plain text. Do not use a question tool: the user must be able to ask back and answer in part. Number the questions. Give letters to the options when the choices are discrete.
+- Give your recommended answer with one reason. Word each question so that "yes" accepts it. "yes" alone accepts all recommendations of the round, but only when no question asked back is open.
+- Example reply: `1 yes, 2b, 3: what is X?` accepts 1, selects b for 2 and asks back on 3. A question back wins over "yes".
+- If the user asks a question back, answer it first. Read only the code or docs within the task that the answer needs, and cite `file:line`. Say when a question is out of scope. Put a guess on the assumptions list. Then ask the same question again, with a new recommendation if your answer changes it. Do not start the next round until the user answers or defers it.
+- Record the answers in a reply. A question the user did not answer stays unsettled: ask it again or record it as an open question. Never take your recommendation as the answer.
+- If the user defers ("don't know", "later"), record an open question and continue.
+- Every few rounds, show what is settled, what is unasked and what is open. Ask: continue / stop?
 - Stop when nothing is unasked or the user says stop.
 
 ## Finish
