@@ -68,6 +68,18 @@ A standalone skill (`/spec`, or a request to write, draft or update a spec) that
 - **No fixed target.** The request or the environment names where the spec goes (file, Jira, other tracker). Without a target: show it in the conversation and offer in one line to save or send it.
 - **Keep it minimal.** STE English, about 30 non-empty body lines, one example AC, no self-check table.
 
+### test-driven-development
+A model-invoked skill (`/test-driven-development`, or any bug fix, feature, behavior change, or implementation of a spec, plan, issue or acceptance criteria) for test-driven development. File: `skills/test-driven-development/SKILL.md`. Frontmatter: `name`, `description`, `argument-hint` only.
+
+**Design constraints (keep them when editing):**
+- **Auto-load.** The description is pushy ("even if the user does not mention tests"): Claude tends to skip skills for tasks that look easy. It names specs, plans and issues, because "implement plan.md" does not read as a bug fix or feature. It excludes only docs, config and spike code. "Has tests" is not in the description (not known at trigger time); the body's When table handles it.
+- **Agent-focused.** The value is a check the agent cannot argue with: red must fail on an assertion that names the missing behavior (a compile, import or setup error is not red; a compile-only stub that throws not-implemented is allowed first, and its error counts as red); a bug reproduction test that passes does not reproduce the bug; never change an expected value, skip, disable or delete a test to get green (exception: the requested change makes the test wrong, then name it); red and green are judged against the noted baseline of failures; the final reply lists the new tests (AC to test with a spec) and confirms each one failed first.
+- **Specs and plans.** One cycle per AC in dependency order, never all tests first; expected values from the AC; an unclear AC gets no invented value; a plan's test list is the minimum, extra tests are listed; steps with no behavior get no cycle.
+- **Differs from Matt Pocock's `tdd`:** no up-front seam confirmation with the user (it would interrupt every auto-loaded change). The agent asks only when the seam is unclear, a reproduction test does not fail, an AC is unclear, or it thinks an existing test is wrong; a new interface alone is no reason to ask; refactor stays in the loop, limited to the code of the change. Taken from it: test at the public seam, no tautological expected values, mock only system boundaries, vertical slices.
+- **Callers win.** A calling workflow (plan, orchestrator, role prompt, for example the atelier implementer) wins on scope, order, verification and how to report; a subagent that cannot ask reports instead; a reproduction test is never rewritten to force red.
+- **Project conventions win.** Mocking follows the project test conventions (for example create-junit-test mocks collaborators); only without a convention does it fall back to real objects and boundary mocks. It never names other skills.
+- **Keep it minimal.** STE English, about 35 non-empty body lines, no self-check table.
+
 ### atelier
 A stack-agnostic "atelier" (Opus-level code quality for fewer tokens: a strong model plans and reviews, cheaper models explore and implement) that takes any coding task and runs it through explore → decisions → plan → **checkpoint 1** → implement → verify → review → **checkpoint 2** → accept (changes stay uncommitted) or abort-discard. It knows nothing about tickets, branches, commits or PRs: other skills (for example a git-workflow skill) handle those, and the atelier works on the current worktree.
 - **`skills/atelier/`** - one folder for Claude Code and Copilot.
