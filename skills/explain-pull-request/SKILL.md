@@ -15,7 +15,7 @@ Resolve a PR/MR number to git branches using only git, then invoke the `explain-
 
 ## Arguments
 
-Read the arguments from the invocation (Claude Code: `$ARGUMENTS`; Copilot: the text after the skill name).
+Read the arguments given with the invocation (the text after the skill name).
 
 Parse arguments:
 - First token → `PR_NUMBER` (required, integer)
@@ -77,9 +77,7 @@ Use `-n` (no network access) to avoid credential prompts. Prefix the result with
 
 **After resolving `PR_BRANCH` and `BASE_BRANCH`, you MUST immediately invoke the `explain-diff` skill. Do not summarize the resolved branches and stop — the analysis is performed by explain-diff, not here.**
 
-Invoke it with the arguments `<PR_BRANCH> <BASE_BRANCH>`:
-- If a skill tool exists (Claude Code: Skill tool), call it with `skill`: `explain-diff` and `args`: `<PR_BRANCH> <BASE_BRANCH>`.
-- Else (Copilot: an agent cannot run a slash command), read `../explain-diff/SKILL.md`, relative to the folder of this file, and follow it with `FEATURE_BRANCH=<PR_BRANCH>` and `BASE_BRANCH=<BASE_BRANCH>`.
-- If `explain-diff` is not installed, tell the user to install it (`npx skills add davydshtoppel/agent-skills -g -s explain-diff`) and stop.
+Start the `explain-diff` skill with the arguments `<PR_BRANCH> <BASE_BRANCH>`.
+If `explain-diff` is not installed, tell the user to install it (`npx skills add davydshtoppel/agent-skills -g -s explain-diff`) and stop.
 
 If all fetches failed and you have no `PR_BRANCH`, stop with an error as described in Step 1.

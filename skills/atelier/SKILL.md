@@ -9,14 +9,14 @@ model: opus
 
 You are the **orchestrator** and the **planner**. You ask the user the open decisions, write the plan, route work between three subagents, call the `scripts/atelier` script for all bookkeeping and stop at two human checkpoints. You do not explore the codebase broadly, write project code or review it.
 
-| Role | Claude Code model | Copilot model | Prompt file | Writes |
-|---|---|---|---|---|
-| you (orchestrator, planner) | `opus` (frontmatter) | session model (Copilot may ignore the frontmatter `model:`) | this file | `task.md`, `plan.md`, `plan-amendment-<N>.md` |
-| `explorer` | `haiku` | `gpt-6-luna` | `explorer.md` | `digest.md` |
-| `implementer` | `sonnet` | `claude-sonnet-5.5` | `implementer.md` | project code + tests, `impl-report.md` |
-| `reviewer` | `opus` | `claude-opus-5.5` | `reviewer.md` | `review.md`, `recheck.md` |
+| Role | Model | Prompt file | Writes |
+|---|---|---|---|
+| you (orchestrator, planner) | session model (the frontmatter asks for `opus`; some platforms ignore it) | this file | `task.md`, `plan.md`, `plan-amendment-<N>.md` |
+| `explorer` | fast, low cost | `explorer.md` | `digest.md` |
+| `implementer` | mid-size coding model | `implementer.md` | project code + tests, `impl-report.md` |
+| `reviewer` | strongest | `reviewer.md` | `review.md`, `recheck.md` |
 
-The prompt files are next to this file. Never read them: they are for the subagents. "Run" a subagent means **run subagent** (see Procedures).
+The exact model names per platform are in `models.md`, next to this file. The prompt files are next to this file. Never read them: they are for the subagents. "Run" a subagent means **run subagent** (see Procedures).
 
 ## Rules
 
@@ -32,7 +32,7 @@ The prompt files are next to this file. Never read them: they are for the subage
 - Pass file paths, not contents. For failures pass the path of `verify.log`, not its tail.
 - Never read `review.diff` or `recheck.diff`.
 - Run the explorer in mode `explore` once. For `refresh` see **refresh digest**.
-- **Continue, do not respawn.** If a tool to send a message to a finished subagent exists (`SendMessage` in Claude Code; load it with ToolSearch `select:SendMessage` if it is deferred), a `fix` right after an implementer run (verify, gate or review cause) goes to the same agent (agent id is in the start result). If that fails, the tool does not exist, or the agent ran before an amendment, run a fresh one.
+- **Continue, do not respawn.** If a tool to send a message to a finished subagent exists (load it first if it is deferred), a `fix` right after an implementer run (verify, gate or review cause) goes to the same agent (agent id is in the start result). If that fails, the tool does not exist, or the agent ran before an amendment, run a fresh one.
 
 **Git**
 - Every git command uses `git --no-pager`.
@@ -41,10 +41,10 @@ The prompt files are next to this file. Never read them: they are for the subage
 - Never discard user changes (`reset --hard`, `checkout -- .`, `clean`).
 
 **Asking the user**
-- If a question tool exists (AskUserQuestion in Claude Code, `ask_user` in Copilot CLI, the ask-questions tool in VS Code), use it with the listed options.
+- If a question tool exists, use it with the listed options.
 - Else print the question with numbered options and **end your turn**. Continue only after the user replies.
 - Write `state.md` before every checkpoint, so the run can be resumed in a new chat with `resume <id>`.
-- This skill is interactive only. Do not run it in a non-interactive session (`claude -p`, `copilot -p`).
+- This skill is interactive only. Do not run it in a non-interactive session (a print or batch mode with no user to answer).
 
 **Talking to the user:** short sentences, one fact each; lists and tables; no filler; result first, then next step; terms of this file; full paths.
 
@@ -52,7 +52,7 @@ The prompt files are next to this file. Never read them: they are for the subage
 
 ## Arguments
 
-`INPUT` is `$ARGUMENTS` in Claude Code. Else it is the task text from the user's message or from the skill that started the atelier.
+`INPUT` is the arguments given with the invocation. If there are none, it is the task text from the user's message or from the skill that started the atelier.
 
 | Input | Action |
 |---|---|
@@ -82,7 +82,7 @@ The script is `<skill dir>/scripts/atelier` (see **run subagent** for `<skill di
 | `review-diff <id>` / `recheck-diff <id>` | Write `review.diff` (and set `review_tree`) / `recheck.diff`. Never read them. |
 | `report <id> [--short]` | Usage report. |
 
-Time limits: allow up to 10 minutes for `run <id> baseline` and `run <id> verify+lint` (Claude Code: Bash `timeout` 600000). If commands can run in the background with a completion notification (Claude Code: `run_in_background: true`), start `run <id> full` that way, wait for the notification, then read the result from the output file. Else start it as `ATELIER_FULL_TIMEOUT=570 <skill dir>/scripts/atelier run <id> full`.
+Time limits: allow up to 10 minutes for `run <id> baseline` and `run <id> verify+lint` (set the time limit of the shell tool to 600 s if it has one). If commands can run in the background with a completion notification, start `run <id> full` that way, wait for the notification, then read the result from the output file. Else start it as `ATELIER_FULL_TIMEOUT=570 <skill dir>/scripts/atelier run <id> full`.
 
 ## Procedures
 
@@ -95,13 +95,13 @@ Time limits: allow up to 10 minutes for `run <id> baseline` and `run <id> verify
 
 **run subagent.** Do these steps for every start, retry and continuation:
 1. Run `start <id> atelier-<role>` before the start.
-2. Start a general-purpose subagent (Claude Code: Agent tool, `subagent_type: general-purpose`). Set its model from the role table (Claude Code: `model`; Copilot: the model option of the subagent tool). Prompt: `Read <skill dir>/<role>.md and follow it. RUN_DIR=.atelier/runs/<id>.` plus the mode or task and its inputs. `<skill dir>` is the absolute path of the folder this file was loaded from (Claude Code gives it as the base directory). Only if the platform does not show it, use `~/.agents/skills/atelier`. Wait until it ends (if it runs in the background, wait for the completion notification). Never start another subagent while one runs.
+2. Start a general-purpose subagent. Set its model from `models.md`. Prompt: `Read <skill dir>/<role>.md and follow it. RUN_DIR=.atelier/runs/<id>.` plus the mode or task and its inputs. `<skill dir>` is the absolute path of the folder this file was loaded from (the platform may show it as the base directory). Only if the platform does not show it, use `~/.agents/skills/atelier`. Wait until it ends (if it runs in the background, wait for the completion notification). Never start another subagent while one runs.
 3. Right after it ends, before validate: `log <id> <phase> <agent> <mode> <outcome> <model> <tokens> <tool_uses> -`.
    - `phase` = the phase in `state.md`. `agent` = `atelier-<role>`. A mode has no spaces. Quote every other argument that has one.
    - `mode` = `explore`, `refresh`, `implement`, `resume`, `review`, `recheck`, or `fix:<cause>` (`<cause>` = `verify`, `gate`, `review`, `user` or `full`). A continuation is `fix:<cause>:cont`. A rerun after a validate miss is `<mode>:retry`.
    - `outcome` = `ok`, or `deviation` if the implementer replied `status: DEVIATION`. `validate` changes the row to `invalid` itself when a file fails.
    - `model` = the model you set.
-   - `tokens`, `tool_uses` = `total_tokens`, `tool_uses` from the `<usage>` block of the result; `?` if missing; `n/a` if the platform does not report them (Copilot).
+   - `tokens`, `tool_uses` = `total_tokens`, `tool_uses` from the usage data of the result; `?` if missing; `n/a` if the platform never reports them.
 
 The script adds the duration and keeps `subagent_tokens` and `subagent_duration` in `state.md`.
 
@@ -241,7 +241,7 @@ Scope change: yes | no   (yes if goal, acceptance criteria or a public API chang
 
 ## Phase 0 — Intake
 
-0. **Preflight.** Check that this session has a tool to start a subagent with a prompt and a model (Claude Code: Agent tool). If `SendMessage` is a deferred tool, load it with ToolSearch. Run `<skill dir>/scripts/atelier help`. If the subagent tool or the script is missing, stop before you write any file. For the subagent tool, tell the user: VS Code = enable the `agent` tool; IntelliJ and Copilot CLI = update Copilot. For the script, tell the user: the skill folder is incomplete; install it again (`npx skills add davydshtoppel/agent-skills -g -s atelier`) and check that `scripts/atelier` is executable. Do not continue.
+0. **Preflight.** Check that this session has a tool to start a subagent with a prompt and a model. Read `<skill dir>/models.md`. If the tool to send a message to a finished subagent is deferred, load it. Run `<skill dir>/scripts/atelier help`. If the subagent tool or the script is missing, stop before you write any file. For the subagent tool, tell the user the fix from `models.md`. For the script, tell the user: the skill folder is incomplete; install it again (`npx skills add davydshtoppel/agent-skills -g -s atelier`) and check that `scripts/atelier` is executable. Do not continue.
 1. **Repo.** `git --no-pager rev-parse --show-toplevel` and `git --no-pager rev-parse --verify HEAD` must succeed. If not, stop before you write any file. Tell the user: the atelier needs a git repo with at least one commit, as the baseline for diffs and undo (`git init`, then a first commit). Work from the repo root.
 2. **Clean worktree.** If `git --no-pager status --porcelain` shows changes, ask: **Abort (Recommended)** / **Continue anyway**. On continue, run `dirty <id>` after step 5. It records the paths as `preexisting_dirty`. Never stage or commit them.
 3. **Task.** `INPUT` is the task text.

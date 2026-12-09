@@ -13,7 +13,7 @@ Analyze and explain code changes between two branches using only git. Works with
 
 ## Arguments
 
-Read the arguments from the invocation (Claude Code: `$ARGUMENTS`; Copilot: the text after the skill name).
+Read the arguments given with the invocation (the text after the skill name).
 
 Parse arguments:
 - First token → `FEATURE_BRANCH` (required)
