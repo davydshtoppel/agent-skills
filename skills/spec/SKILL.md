@@ -14,6 +14,11 @@ A spec says what to build and how to check it. It does not say how to build it.
 - A fact is what the code or the source states. A guess from the code is an assumption.
 - Keep the decisions of the source, except the ones the request or the conversation changes.
 
+## Interview
+
+- If the source leaves decisions open, start the `interview` skill before you write. Claude Code: use the Skill tool. Else read `../interview/SKILL.md` and follow it. Give it this scope: Goal, Scope, Non-goals and the behavior in the ACs. No implementation.
+- Do not start it when the decisions were settled in this conversation, the request says "no questions" or "draft", you cannot ask the user (for example in a subagent), or the interview skill is not installed. Then missing decisions go to Open questions.
+
 ## Format
 
 Start with a title: `# <feature name>`. Then use these sections in this order. Write "None" in a section that has nothing.
@@ -32,8 +37,8 @@ Example AC: `AC-1: Given a logged-in user, When they press Export, Then a CSV fi
 
 ## Rules
 
-- Do not ask questions yourself: missing decisions go to Open questions. If the user asked to be interviewed first, the interview comes before this skill.
-- Do not write implementation design (files, classes, steps, tasks): a spec must stay valid when the design changes.
+- Do not ask questions outside the interview.
+- Do not write implementation design (files, classes, steps, tasks): a spec must stay valid when the design changes. List the implementation decisions of the conversation after the spec, under "Not in the spec (implementation)".
 - Every Scope bullet has at least one AC. If its behavior is an open question, write `AC-n: blocked by open question <k>`. Do not invent a value.
 - An AC never covers a Non-goal. Keep it short. Use the user's terms and the language of the request.
 

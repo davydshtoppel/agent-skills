@@ -14,6 +14,11 @@ A spec says what to build. A task list says how to build it in slices. One task 
 - A fact is what the code or the source states. A guess from the code is an assumption.
 - Do not change the ACs. A gap or a contradiction in the source goes to Open questions.
 
+## Interview
+
+- If the source leaves the slicing or a shared technical choice open, start the `interview` skill before you write the tasks. Claude Code: use the Skill tool. Else read `../interview/SKILL.md` and follow it. Give it this scope: slice boundaries, order, seams, and the technical choices that two or more tasks depend on. The ACs do not change. A choice that only one task needs waits for the run of that task.
+- Do not start it when the decisions were settled in this conversation, the request says "no questions" or "draft", you cannot ask the user (for example in a subagent), or the interview skill is not installed. Then missing decisions go to Open questions.
+
 ## Tasks
 
 A task is one vertical slice through one seam (the public interface a caller uses). It has at most 5 ACs, so that one run fits in the context. Its tests pass without the later tasks. A small spec gives one task.
@@ -26,6 +31,7 @@ A task is one vertical slice through one seam (the public interface a caller use
 | Acceptance criteria | Copied in full, with the spec's AC numbers. |
 | Seam | The interface that the tests use. |
 | Likely files | The components or files that the task will touch. |
+| Decisions | The shared technical choices that this task needs, copied in full, or None. |
 | Depends on | Task titles, or None. |
 
 - Every AC of the spec is in one task. A single AC too big for one run gets its own task. Add an open question that proposes to split it.
@@ -33,7 +39,7 @@ A task is one vertical slice through one seam (the public interface a caller use
 - A step with no behavior (wiring, config, migration) gets no task. Put it in the first task that needs it.
 - Do not write steps, code or class design: the red-green loop finds them.
 - A task is self-contained: its reader sees only this task. Do not write "see AC-3" or "as in T2".
-- Do not ask about decisions. Missing decisions go to Open questions. A task that depends on one is `blocked`. Do not invent a value.
+- Do not ask questions outside the interview. Missing decisions go to Open questions. A task that depends on one is `blocked`. Do not invent a value.
 
 ## Update
 

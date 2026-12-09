@@ -1,6 +1,6 @@
 ---
 name: interview
-description: 'Interviews the user to settle open decisions before a task: what to build (spec, issue), how to build it, or the gaps in an existing spec, issue or plan. Use only when the user says "interview me" or runs /interview. Not for job-interview practice or other reviews.'
+description: 'Interviews the user to settle open decisions before a task: what to build (spec, issue), how to build it, or the gaps in an existing spec, issue or plan. Use only when the user says "interview me" or runs /interview, or when another skill starts it. Not for job-interview practice or other reviews.'
 argument-hint: '[task, topic or artifact]'
 ---
 
@@ -18,6 +18,7 @@ The user makes the decisions. You find the facts and recommend.
 
 ## Ask
 
+- If a calling skill gives a scope, ask only within it.
 - Find the decisions the result depends on. Ask only when the answer changes the result. For a small default, state it as an assumption.
 - Ask in rounds. A round holds the questions whose prerequisites are settled. Their answers change the next round.
 - Ask a decision with wide impact alone: it needs the user's full attention. Ask easy, independent ones together, at most 4.
@@ -33,5 +34,6 @@ The user makes the decisions. You find the facts and recommend.
 ## Finish
 
 1. Show one list: decisions, assumptions, open questions. Ask: correct? Apply corrections without a second confirm.
-2. Continue the task the user asked for, with this list. If another skill does that task, run it now. Else, if a template defines the format, use it. Put the open questions where the format has a place for them, else after the result.
-3. If the user asked only for the interview, the list is the result. Offer in one line to save it to a file or send it to a tool.
+2. If a skill started you, stop here. That skill writes the result with the list.
+3. Else continue the task the user asked for, with this list. If another skill does that task, run it now. Else, if a template defines the format, use it. Put the open questions where the format has a place for them, else after the result.
+4. If the user asked only for the interview, the list is the result. Offer in one line to save it to a file or send it to a tool.
