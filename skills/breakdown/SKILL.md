@@ -1,6 +1,6 @@
 ---
 name: breakdown
-description: 'Breaks a spec, story or issue with acceptance criteria into small, self-contained implementation tasks (vertical slices), each one implementation run. Use when the user asks to break down, split or slice a spec, story or issue into tasks, to create subtasks for a story or issue, or to update an existing task list after a spec change, or runs /breakdown. Not for writing the spec itself.'
+description: 'Breaks a spec, story or issue with acceptance criteria into small, self-contained implementation tasks (vertical slices), each one implementation run, and asks the open slicing and shared technical decisions first. Use when the user asks to break down, split or slice a spec, story or issue into tasks, to create subtasks for a story or issue, or to update an existing task list after a spec change, or runs /breakdown. Not for writing the spec itself.'
 argument-hint: '[spec, story, issue or task list] [target]'
 ---
 
@@ -16,8 +16,9 @@ A spec says what to build. A task list says how to build it in slices. One task 
 
 ## Interview
 
-- If the source leaves the slicing or a shared technical choice open, start the `interview` skill before you write the tasks. Claude Code: use the Skill tool. Else read `../interview/SKILL.md` and follow it. Give it this scope: slice boundaries, order, seams, and the technical choices that two or more tasks depend on. The ACs do not change. A choice that only one task needs waits for the run of that task.
-- Do not start it when the decisions were settled in this conversation, the request says "no questions" or "draft", you cannot ask the user (for example in a subagent), or the interview skill is not installed. Then missing decisions go to Open questions.
+- Before you write the tasks, start the `interview` skill for the open decisions below. Claude Code: use the Skill tool. Else read `../interview/SKILL.md` and follow it. Give it this scope: slice boundaries, order, seams, and the technical choices that two or more tasks depend on. The ACs do not change. A choice that only one task needs waits for the run of that task.
+- Ask only about a decision that is in this scope, that the request makes or changes, that neither the source nor the code answers, and that was not asked in this conversation yet. In update mode, the open questions of the source are not asked again unless the user asks for answers to them.
+- Do not start it when no such decision exists, the request says "no questions", you cannot ask the user (for example in a subagent), or the interview skill is not installed. Then missing decisions go to Open questions.
 
 ## Tasks
 
@@ -31,7 +32,7 @@ A task is one vertical slice through one seam (the public interface a caller use
 | Acceptance criteria | Copied in full, with the spec's AC numbers. |
 | Seam | The interface that the tests use. |
 | Likely files | The components or files that the task will touch. |
-| Decisions | The shared technical choices that this task needs, copied in full, or None. |
+| Decisions | The shared decisions that this task needs, copied in full from `## Decisions`, or None. |
 | Depends on | Task titles, or None. |
 
 - Every AC of the spec is in one task. A single AC too big for one run gets its own task. Add an open question that proposes to split it.
@@ -43,14 +44,15 @@ A task is one vertical slice through one seam (the public interface a caller use
 
 ## Update
 
-- Keep the `done` tasks as they are. An AC that changed or was removed in a `done` task gets a new task: change or remove that behavior. It keeps the spec's AC number.
+- The `## Decisions` of the task list are settled. Keep them unless the request changes them.
+- Keep the `done` tasks as they are. An AC that changed or was removed in a `done` task gets a new task: change or remove that behavior. It keeps the spec's AC number. A changed decision that a `done` task uses also gets a new task: change the code to the new decision.
 - Make all other tasks again from the current spec. Keep the number of a task whose behavior is the same. A `blocked` task whose question has an answer now becomes `todo`.
 - A task with no behavior left becomes `obsolete`. Remove it from the Depends on of the other tasks.
 - After the tasks, list the changed tasks.
 
 ## Output
 
-- After the tasks, write Assumptions (bullets) and Open questions (numbered). Write "None" in a section that has nothing.
-- If the request or the environment names a tracker and a tool for it exists, first show the tasks and ask for a yes. Then create one subtask per task under the parent item. In update mode, find the existing subtasks by `T<n>`: change them in place and create only the new tasks. Put Assumptions and Open questions in the parent item or a comment on it.
-- If it names a file, write one file: `# <feature> tasks`, then one `## T<n>: <behavior>` section per task with a `Status:` line first, then `## Assumptions` and `## Open questions`.
+- After the tasks, write Decisions (bullets: the shared technical choices), Assumptions (bullets) and Open questions (numbered). Write "None" in a section that has nothing.
+- If the request or the environment names a tracker and a tool for it exists, first show the tasks and ask for a yes. Then create one subtask per task under the parent item. In update mode, find the existing subtasks by `T<n>`: change them in place and create only the new tasks. Put Decisions, Assumptions and Open questions in the parent item or a comment on it.
+- If it names a file, write one file: `# <feature> tasks`, then one `## T<n>: <behavior>` section per task with a `Status:` line first, then `## Decisions`, `## Assumptions` and `## Open questions`.
 - Else show the tasks in the conversation. Offer in one line to save them to a file or send them to a tool.

@@ -1,6 +1,6 @@
 ---
 name: spec
-description: 'Writes or updates a spec (what to build, not how) from the conversation, a note, an issue or an existing spec. Use when the user asks to write, draft or update a spec or runs /spec. Not for test specs, OpenAPI or other machine-readable specifications.'
+description: 'Writes or updates a spec (what to build, not how) from the conversation, a note, an issue or an existing spec, and asks the open decisions first. Use when the user asks to write, draft or update a spec or runs /spec. Not for test specs, OpenAPI or other machine-readable specifications.'
 argument-hint: '[task, issue, file or target]'
 ---
 
@@ -16,8 +16,9 @@ A spec says what to build and how to check it. It does not say how to build it.
 
 ## Interview
 
-- If the source leaves decisions open, start the `interview` skill before you write. Claude Code: use the Skill tool. Else read `../interview/SKILL.md` and follow it. Give it this scope: Goal, Scope, Non-goals and the behavior in the ACs. No implementation.
-- Do not start it when the decisions were settled in this conversation, the request says "no questions" or "draft", you cannot ask the user (for example in a subagent), or the interview skill is not installed. Then missing decisions go to Open questions.
+- Before you write, start the `interview` skill for the open decisions below. Claude Code: use the Skill tool. Else read `../interview/SKILL.md` and follow it. Give it this scope: Goal, Scope, Non-goals and the behavior in the ACs. No implementation.
+- Ask only about a decision that is in this scope, that the request makes or changes, that neither the source nor the code answers, and that was not asked in this conversation yet. In update mode, the open questions of the source are not asked again unless the user asks for answers to them.
+- Do not start it when no such decision exists, the request says "no questions", you cannot ask the user (for example in a subagent), or the interview skill is not installed. Then missing decisions go to Open questions.
 
 ## Format
 
@@ -38,7 +39,7 @@ Example AC: `AC-1: Given a logged-in user, When they press Export, Then a CSV fi
 ## Rules
 
 - Do not ask questions outside the interview.
-- Do not write implementation design (files, classes, steps, tasks): a spec must stay valid when the design changes. List the implementation decisions of the conversation after the spec, under "Not in the spec (implementation)".
+- Do not write implementation design (files, classes, steps, tasks): a spec must stay valid when the design changes. Show the implementation decisions of the conversation in the conversation only, under "Not in the spec (implementation)". Never write them to the target.
 - Every Scope bullet has at least one AC. If its behavior is an open question, write `AC-n: blocked by open question <k>`. Do not invent a value.
 - An AC never covers a Non-goal. Keep it short. Use the user's terms and the language of the request.
 
