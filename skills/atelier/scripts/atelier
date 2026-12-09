@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# atelier - deterministic bookkeeping for the atelier skill
-# (Claude Code) and the atelier custom agent (GitHub Copilot).
+# atelier - deterministic bookkeeping for the atelier skill.
 # The orchestrator calls it and routes on the result. Exit codes decide gates.
 #
 # Usage: atelier <subcommand> <run-id> [args]   (see `help`)
@@ -605,12 +604,12 @@ cmd_recheck_diff() {
 # ---------------------------------------------------------------- report
 
 cmd_report() {
-  local short="" copilot am
+  local short="" no_usage am
   if [ "${1:-}" = "--short" ]; then short=1; fi
-  copilot=$(awk -F'|' '/^\| *[0-9]/ { a = $4; t = $8; gsub(/^ +| +$/, "", a); gsub(/^ +| +$/, "", t); if (a != "command" && t == "n/a") f = 1 } END { print f + 0 }' "$RD/usage.md")
+  no_usage=$(awk -F'|' '/^\| *[0-9]/ { a = $4; t = $8; gsub(/^ +| +$/, "", a); gsub(/^ +| +$/, "", t); if (a != "command" && t == "n/a") f = 1 } END { print f + 0 }' "$RD/usage.md")
   if [ -n "$short" ]; then
-    if [ "$copilot" -eq 1 ]; then
-      echo "Subagent duration: $(state_get subagent_duration)s. Tokens and tool uses are not available here; see Copilot CLI /usage. Detail: $RD/usage.md"
+    if [ "$no_usage" -eq 1 ]; then
+      echo "Subagent duration: $(state_get subagent_duration)s. Tokens and tool uses are not available here; see the usage report of the platform. Detail: $RD/usage.md"
     else
       echo "Subagent tokens: ~$(state_get subagent_tokens). Approximate (final subagent context); orchestrator usage is not counted, see /cost. Detail: $RD/usage.md"
     fi

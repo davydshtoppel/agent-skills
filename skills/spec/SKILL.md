@@ -16,7 +16,7 @@ A spec says what to build and how to check it. It does not say how to build it.
 
 ## Interview
 
-- Before you write, start the `interview` skill for the open decisions below. Claude Code: use the Skill tool. Else read `../interview/SKILL.md` and follow it. Give it this scope: Goal, Scope, Non-goals and the behavior in the ACs. No implementation.
+- Before you write, start the `interview` skill for the open decisions below. Give it this scope: Goal, Scope, Non-goals and the behavior in the ACs. No implementation.
 - Ask only about a decision that is in this scope, that the request makes or changes, that neither the source nor the code answers, and that was not asked in this conversation yet. In update mode, the open questions of the source are not asked again unless the user asks for answers to them.
 - Do not start it when no such decision exists, the request says "no questions", you cannot ask the user (for example in a subagent), or the interview skill is not installed. Then missing decisions go to Open questions.
 
