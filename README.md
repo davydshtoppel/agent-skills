@@ -4,7 +4,7 @@ Skills for Claude Code and GitHub Copilot (and other harnesses that read `~/.age
 
 ## Contents
 
-- **skills/explain-diff/** - `/explain-diff <feature-branch> [base-branch]`: analyzes the changes between two branches with plain git (overview, Mermaid diagrams, design/performance/concurrency/tests/clean-code analysis, verdict)
+- **skills/explain-diff/** - `/explain-diff <feature-branch> [base-branch]`: analyzes the changes between two branches with plain git (overview, Mermaid diagrams, design/performance/concurrency/tests/controversial-points/clean-code analysis, verdict)
 - **skills/explain-pull-request/** - `/explain-pull-request <pr-number> [base-branch]`: fetches a PR/MR by number (GitHub/Gitea, Bitbucket Server, GitLab; no `gh` CLI) and runs `explain-diff` on it
 - **skills/create-junit-test/** - `/create-junit-test`: writes, refactors and maintains JUnit 5 + AssertJ + Mockito tests
 - **skills/interview/** - `/interview` ("interview me"): asks you about open decisions before a spec, issue or implementation

@@ -17,7 +17,7 @@ Agent skills for Claude Code and GitHub Copilot, installed with `npx skills add 
 
 ### explain-diff
 Contains a user-invoked skill for analyzing code changes between two branches:
-- **`skills/explain-diff/SKILL.md`** - `/explain-diff`, one file for Claude Code and Copilot. Takes a feature branch (required) and optional base branch (defaults to current branch). Uses pure git to compute the diff, then produces an overview, a Mermaid diagram of affected components, and a categorized analysis (design, performance, complexity, concurrency, clean code) with a final result verdict. Handles already-merged branches by detecting ancestry and using the merge commit's first parent as the effective base.
+- **`skills/explain-diff/SKILL.md`** - `/explain-diff`, one file for Claude Code and Copilot. Takes a feature branch (required) and optional base branch (defaults to current branch). Uses pure git to compute the diff, then produces an overview, Mermaid diagrams where they help (sequence, class, flowchart), and a categorized analysis (design, performance, concurrency, tests and testability, controversial points, clean code) with a final verdict (no issues, minor suggestions, review required, breaking changes). Handles already-merged branches by detecting ancestry and using the merge commit's first parent as the effective base.
 
 All git commands use `git --no-pager` to prevent interactive pager prompts.
 
@@ -37,7 +37,7 @@ The skill enforces:
 - **JUnit 5 + AssertJ + Mockito** — detect availability, fall back to JUnit 4 asserts
 - **Readability first:** a test reads top to bottom; stubs, the call on `subject` and assertions stay in the test method; duplication between tests is fine. Data objects are built inline with their constructor or existing builder; a helper that wraps one constructor call is an anti-pattern. A `private static a<Type>(...)` data helper is allowed only when building takes several statements and two or more tests need it. No assertion helpers, no stubs in `@BeforeEach`, no Mother/Fixtures/builder classes.
 - **Data classes are never mocked:** records, Lombok DTOs, POJOs, generated models, JPA entities, value/domain objects without collaborators are real instances. No `mock(Dto.class)`, `when(dto.getX())`, `RETURNS_DEEP_STUBS`. Only collaborators are mocked; time and randomness use `Clock.fixed(...)` / `new Random(seed)`.
-- **Assertions:** one `assertThat` chain per Act result, starting at the root object: `.returns(...)` per field (lambda for nested fields), at most one `.extracting(...)` as the last step, with typed factories (`list(Foo.class)`) and method references. Type narrowing only via `asInstanceOf(type(Foo.class))`, never a cast or `instanceof`. No `assertThat(result.getX())`, no `.satisfies(...)`, no computed expected values.
+- **Assertions:** one `assertThat` chain per Act result, starting at the root object: `.returns(...)` per field (lambda for nested fields), `.extracting(...)` only at the end, after all `.returns(...)` on the root, with typed factories (`list(Foo.class)`) and method references. Type narrowing only via `asInstanceOf(type(Foo.class))`, never a cast or `instanceof`. No `assertThat(result.getX())`, no `.satisfies(...)`, no computed expected values.
 - **Test organization:** `when<Condition>_then<Expectation>` names, `@DisplayName` on every test method; `@Nested` only for 5+ public methods, never for a single test
 - **Mocking:** `@Mock` + `@ExtendWith(MockitoExtension.class)`; no `@InjectMocks`; no `verify()` on stubbed methods (strict stubs handle that)
 - **AAA structure:** Arrange / Act / Assert with blank-line separators; inputs in named `var`s; no control flow in tests
@@ -85,7 +85,7 @@ A standalone skill (`/breakdown`, or a request to break down, split or slice a s
 - **Keep it minimal.** STE English, about 40 non-empty body lines, no self-check table.
 
 ### test-driven-development
-A model-invoked skill (`/test-driven-development`, or any bug fix, feature, behavior change, or implementation of a spec, plan, issue or acceptance criteria) for test-driven development. File: `skills/test-driven-development/SKILL.md`. Frontmatter: `name`, `description`, `argument-hint` only.
+A model-invoked skill (`/test-driven-development`, or any bug fix, feature, behavior change, or implementation of a spec, plan, task, issue or acceptance criteria) for test-driven development. File: `skills/test-driven-development/SKILL.md`. Frontmatter: `name`, `description`, `argument-hint` only.
 
 **Design constraints (keep them when editing):**
 - **Auto-load.** The description is pushy ("even if the user does not mention tests"): Claude tends to skip skills for tasks that look easy. It names specs, plans and issues, because "implement plan.md" does not read as a bug fix or feature. It excludes only docs, config and spike code. "Has tests" is not in the description (not known at trigger time); the body's When table handles it.
